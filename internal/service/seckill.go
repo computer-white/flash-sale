@@ -150,6 +150,7 @@ func (s *SeckillService) SecKill(ctx context.Context, produceID, userID int64) e
 	order := &model.Order{
 		ProductId: produceID,
 		UserId:    userID,
+		Status:    model.OrderStatusPending,
 	}
 	select {
 	case s.orderChan <- order:
