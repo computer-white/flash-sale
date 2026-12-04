@@ -17,12 +17,15 @@ func SetUp(db *gorm.DB, rdb *redis.Client) (*gin.Engine, *service.SeckillService
 	r.Use(middleware.Logger())
 	repoProduct := repository.NewRepoProduct(db)
 	repoOrder := repository.NewRepoOrder(db)
-	ps := service.NewProductService(repoProduct)
-	os := service.NewSeckillService(db, rdb, repoProduct, repoOrder)
+	productSvc := service.NewProductService(repoProduct)
+	seckillSvc := service.NewSeckillService(db, rdb, repoProduct, repoOrder)
 	api := r.Group("/api")
 	{
-		api.GET("/product/:id", handler.ListProduct(ps))
-		api.POST("/seckill", middleware.RateLimit(500, 1000), handler.SecKill(os))
+		api.GET("/product/:id", handler.ListProduct(productSvc))
+		api.POST("/seckill", middleware.RateLimit(500, 1000), handler.SecKill(seckillSvc))
+		api.GET("/orders", handler.ListOrders(seckillSvc))
+		api.GET("orders/:id", handler.GetOrder(seckillSvc))
+		api.POST("/orders/:id/cancel", handler.CancelOrder(seckillSvc))
 	}
-	return r, os
+	return r, seckillSvc
 }
