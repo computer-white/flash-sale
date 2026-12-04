@@ -16,6 +16,6 @@ func NewProductService(r *repository.RepoProduct) *ProductService {
 	}
 }
 
-func (p *ProductService) ListById(ctx context.Context, id int64) (*model.Product, error) {
-	return p.repo.List(ctx, id)
+func (p *ProductService) ListProductById(ctx context.Context, id int64) (*model.Product, error) {
+	return p.repo.ListProduct(ctx, id)
 }
