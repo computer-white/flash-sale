@@ -21,7 +21,7 @@ func ListProduct(s *service.ProductService) gin.HandlerFunc {
 			})
 			return
 		}
-		product, err := s.ListById(c.Request.Context(), id)
+		product, err := s.ListProductById(c.Request.Context(), id)
 		if err != nil {
 			if errors.Is(err, repository.ErrNotFound) {
 				c.JSON(http.StatusNotFound, gin.H{
