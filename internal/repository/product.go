@@ -29,7 +29,7 @@ func (p *RepoProduct) WithTx(tx *gorm.DB) *RepoProduct {
 	}
 }
 
-func (p *RepoProduct) List(ctx context.Context, id int64) (*model.Product, error) {
+func (p *RepoProduct) ListProduct(ctx context.Context, id int64) (*model.Product, error) {
 	var pro model.Product
 	res := p.db.WithContext(ctx).Where("id = ?", id).First(&pro)
 	if err := res.Error; err != nil {
@@ -46,5 +46,13 @@ func (p *RepoProduct) DescStock(ctx context.Context, id int64) (int64, error) {
 		Model(&model.Product{}).
 		Where("id = ? AND stock > 0", id).
 		UpdateColumn("stock", gorm.Expr("stock - 1"))
+	return res.RowsAffected, res.Error
+}
+
+func (p *RepoProduct) IncrStock(ctx context.Context, id int64) (int64, error) {
+	res := p.db.WithContext(ctx).
+		Model(&model.Product{}).
+		Where("id = ?", id).
+		UpdateColumn("stock", gorm.Expr("stock + 1"))
 	return res.RowsAffected, res.Error
 }

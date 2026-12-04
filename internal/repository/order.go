@@ -10,6 +10,8 @@ import (
 
 var (
 	ErrDuplicateOrder = errors.New("duplicate order")
+	ErrNotFoundOrders = errors.New("not found orders by user_id")
+	ErrNotFoundOrder  = errors.New("not found order by id")
 )
 
 type RepoOrder struct {
@@ -28,4 +30,39 @@ func (o *RepoOrder) WithTx(tx *gorm.DB) *RepoOrder {
 
 func (o *RepoOrder) Create(ctx context.Context, order *model.Order) error {
 	return o.db.WithContext(ctx).Create(order).Error
+}
+
+// ListByUser 根据 user_id 查会退化为全表扫描
+func (o *RepoOrder) ListByUser(ctx context.Context, userID int64) ([]model.Order, error) {
+	var orders []model.Order
+	res := o.db.WithContext(ctx).Where("user_id = ?", userID).Order("id desc").Find(&orders)
+	if err := res.Error; err != nil {
+		return nil, err
+	}
+	if res.RowsAffected == 0 {
+		return nil, ErrNotFoundOrders
+	}
+	return orders, nil
+}
+
+// GetById 根据订单 id 查
+func (o *RepoOrder) GetById(ctx context.Context, id int64) (*model.Order, error) {
+	var order model.Order
+	res := o.db.WithContext(ctx).Where("id = ?", id).First(&order)
+	if err := res.Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFoundOrder
+		}
+		return nil, err
+	}
+	return &order, nil
+}
+
+// CancelOrder 取消订单，事务中执行同增加产品库存
+func (o *RepoOrder) CancelOrder(ctx context.Context, id int64) (int64, error) {
+	res := o.db.WithContext(ctx).
+		Model(&model.Order{}).
+		Where("id = ? AND status = 0", id).
+		Update("status", 2)
+	return res.RowsAffected, res.Error
 }
