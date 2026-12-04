@@ -5,9 +5,9 @@ import "time"
 type OrderStatus int8
 
 const (
-	OrderStatusPending  OrderStatus = iota // 0
-	OrderStatusPaid                        // 1
-	OrderStatusCanceled                    // 2
+	OrderStatusPending  OrderStatus = iota // 0 the order has not been paid or cancelled
+	OrderStatusPaid                        // 1 the order has been paid
+	OrderStatusCanceled                    // 2 the order has been canceled
 )
 
 type Product struct {
