@@ -62,7 +62,7 @@ func (o *RepoOrder) GetById(ctx context.Context, id int64) (*model.Order, error)
 func (o *RepoOrder) CancelOrder(ctx context.Context, id int64) (int64, error) {
 	res := o.db.WithContext(ctx).
 		Model(&model.Order{}).
-		Where("id = ? AND status = 0", id).
-		Update("status", 2)
+		Where("id = ? AND status = ?", id, model.OrderStatusPending).
+		Update("status", model.OrderStatusCanceled)
 	return res.RowsAffected, res.Error
 }
