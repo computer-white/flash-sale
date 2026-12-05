@@ -90,13 +90,18 @@ func GetOrder(s *service.SeckillService) gin.HandlerFunc {
 		}
 		order, err := s.GetById(c.Request.Context(), orderID)
 		if err != nil {
-			if !errors.Is(err, repository.ErrNotFoundOrder) {
-				c.JSON(http.StatusInternalServerError, gin.H{
-					"code":  http.StatusInternalServerError,
+			if errors.Is(err, repository.ErrNotFoundOrder) {
+				c.JSON(http.StatusNotFound, gin.H{
+					"code":  http.StatusNotFound,
 					"error": err.Error(),
 				})
 				return
 			}
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"code":  http.StatusInternalServerError,
+				"error": err.Error(),
+			})
+			return
 		}
 		c.JSON(http.StatusOK, gin.H{
 			"code":  http.StatusOK,
@@ -137,6 +142,11 @@ func CancelOrder(s *service.SeckillService) gin.HandlerFunc {
 			case errors.Is(err, service.ErrOrderCanceled):
 				c.JSON(http.StatusOK, gin.H{
 					"code": http.StatusOK,
+				})
+			case errors.Is(err, repository.ErrNotFound):
+				c.JSON(http.StatusNotFound, gin.H{
+					"code":  http.StatusNotFound,
+					"error": err.Error(),
 				})
 			default:
 				c.JSON(http.StatusInternalServerError, gin.H{
