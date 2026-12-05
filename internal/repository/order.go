@@ -32,7 +32,7 @@ func (o *RepoOrder) Create(ctx context.Context, order *model.Order) error {
 	return o.db.WithContext(ctx).Create(order).Error
 }
 
-// ListByUser 根据 user_id 查会退化为全表扫描
+// ListByUser list order by user_id
 func (o *RepoOrder) ListByUser(ctx context.Context, userID int64) ([]model.Order, error) {
 	var orders []model.Order
 	res := o.db.WithContext(ctx).Where("user_id = ?", userID).Order("id desc").Find(&orders)
@@ -45,7 +45,7 @@ func (o *RepoOrder) ListByUser(ctx context.Context, userID int64) ([]model.Order
 	return orders, nil
 }
 
-// GetById 根据订单 id 查
+// GetById list order by order_id
 func (o *RepoOrder) GetById(ctx context.Context, id int64) (*model.Order, error) {
 	var order model.Order
 	res := o.db.WithContext(ctx).Where("id = ?", id).First(&order)
@@ -58,7 +58,7 @@ func (o *RepoOrder) GetById(ctx context.Context, id int64) (*model.Order, error)
 	return &order, nil
 }
 
-// CancelOrder 取消订单，事务中执行同增加产品库存
+// CancelOrder cancel the order in the transaction
 func (o *RepoOrder) CancelOrder(ctx context.Context, id int64) (int64, error) {
 	res := o.db.WithContext(ctx).
 		Model(&model.Order{}).

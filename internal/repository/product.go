@@ -9,8 +9,9 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("not found product")  // 没有找到商品ID对应的商品
-	ErrSoldOut  = errors.New("insufficient stock") // 库存不足
+	ErrNotFound    = errors.New("not found product by product_id") // no corresponding product was found through product ID
+	ErrNotFoundAll = errors.New("not found products")              // no products available
+	ErrSoldOut     = errors.New("insufficient stock")              // insufficient stock
 )
 
 type RepoProduct struct {
@@ -27,6 +28,19 @@ func (p *RepoProduct) WithTx(tx *gorm.DB) *RepoProduct {
 	return &RepoProduct{
 		db: tx,
 	}
+}
+
+func (p *RepoProduct) ListProducts(ctx context.Context) ([]model.Product, error) {
+	var pro []model.Product
+	res := p.db.WithContext(ctx).Find(&pro)
+	if err := res.Error; err != nil {
+		return nil, err
+	}
+
+	if res.RowsAffected == 0 {
+		return []model.Product{}, ErrNotFoundAll
+	}
+	return pro, nil
 }
 
 func (p *RepoProduct) ListProduct(ctx context.Context, id int64) (*model.Product, error) {
