@@ -201,8 +201,14 @@ func (s *SeckillService) CancelOrder(ctx context.Context, orderID, userID int64)
 		}
 
 		// 2. roll back mysql inventory
-		if _, err = p.IncrStock(ctx, order.ProductId); err != nil {
+		affectedStock, err := p.IncrStock(ctx, order.ProductId)
+		if err != nil {
 			return err
+		}
+
+		// product not found
+		if affectedStock == 0 {
+			return repository.ErrNotFound
 		}
 		return nil
 	})
@@ -219,5 +225,24 @@ func (s *SeckillService) CancelOrder(ctx context.Context, orderID, userID int64)
 	pipe.Incr(ctx, keyStock)
 	pipe.SRem(ctx, keyUsers, order.UserId)
 	_, err = pipe.Exec(ctx)
+	if err != nil {
+		log.Printf("[Serious Alert] order cancallation successful, "+
+			"but redis inventory rollback failed! "+
+			"Manual intervention required, order_id: %d, err: %v", orderID, err)
+	}
 	return err
+}
+
+func (s *SeckillService) InitStockToRedis(ctx context.Context) error {
+	products, err := s.product.ListProducts(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, product := range products {
+		key := "seckill:stock:" + strconv.FormatInt(product.Id, 10)
+		s.rdb.Set(ctx, key, product.Stock, 0)
+		log.Printf("%s key has been written to redis, val: %v", key, product.Stock)
+	}
+	return nil
 }
