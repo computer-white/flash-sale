@@ -18,6 +18,12 @@ func main() {
 	rdb := dependence.NewRedis()
 	r, seckillSvc := router.SetUp(db, rdb)
 
+	// products stocks write to redis
+	err := seckillSvc.InitStockToRedis(context.Background())
+	if err != nil {
+		panic(err)
+	}
+
 	s := http.Server{
 		Addr:    ":8080",
 		Handler: r,
@@ -39,7 +45,7 @@ func main() {
 	if err := s.Shutdown(ctx); err != nil {
 		log.Fatal("Server forced to shutdown:", err)
 	}
-	// 关闭 SeckillService
+	// close SeckillService
 	seckillSvc.Close()
 	log.Println("Server exiting")
 }
